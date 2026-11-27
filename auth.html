@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Giriş Yap & Kayıt Ol</title>
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand" style="justify-content: center; border: none; padding-bottom: 10px;">
+                <i class='bx bx-wallet-alt'></i>
+                <h2>FinTrack</h2>
+            </div>
+            <p class="auth-subtitle" id="auth-subtitle">Finans yönetimin için giriş yap.</p>
+
+            <!-- Giriş / Kayıt Sekme Geçişi -->
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab-btn active" id="show-login-btn">Giriş Yap</button>
+                <button type="button" class="auth-tab-btn" id="show-register-btn">Kayıt Ol</button>
+            </div>
+
+            <!-- GİRİŞ FORMU -->
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">E-posta Adresi</label>
+                    <input type="email" id="login-email" placeholder="ornek@mail.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Şifre</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+                <p id="login-error" class="auth-error"></p>
+                <button type="submit" class="btn-primary">Giriş Yap</button>
+            </form>
+
+            <!-- KAYIT OL FORMU -->
+            <form id="register-form" style="display: none;">
+                <div class="form-group">
+                    <label for="reg-name">Ad Soyad</label>
+                    <input type="text" id="reg-name" placeholder="Örn: Ahmet Yılmaz" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">E-posta Adresi</label>
+                    <input type="email" id="reg-email" placeholder="ornek@mail.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Şifre (En az 6 karakter)</label>
+                    <input type="password" id="reg-password" minlength="6" placeholder="••••••••" required>
+                </div>
+                <p id="reg-error" class="auth-error"></p>
+                <button type="submit" class="btn-primary">Hesap Oluştur</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack | Akıllı Finans ve Abonelik Yönetimi</title>
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- 1. BÖLÜM: SOL YAN MENÜ (SIDEBAR) -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class='bx bx-wallet-alt'></i>
+                <h2>FinTrack</h2>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-tab="dashboard">
+                    <i class='bx bxs-dashboard'></i> Genel Bakış
+                </button>
+                <button class="nav-btn" data-tab="subscriptions">
+                    <i class='bx bx-calendar-event'></i> Abonelik Takvimi
+                </button>
+                <button class="nav-btn" data-tab="analytics">
+                    <i class='bx bx-pie-chart-alt-2'></i> Detaylı Analiz
+                </button>
+            </nav>
+
+            <div class="sidebar-footer" style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="user-profile-box">
+                    <i class='bx bxs-user-circle'></i>
+                    <span id="active-user-name">Kullanıcı</span>
+                </div>
+                <button id="theme-toggle" class="theme-btn">
+                    <i class='bx bx-moon'></i> <span>Karanlık Mod</span>
+                </button>
+                <button id="logout-btn" class="theme-btn logout-btn">
+                    <i class='bx bx-log-out'></i> <span>Çıkış Yap</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 2. BÖLÜM: SAĞ ANA İÇERİK ALANI -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div class="page-title">
+                    <h1>Finansal Özet</h1>
+                    <p id="current-date">Yükleniyor...</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <div class="search-box">
+                        <i class='bx bx-search'></i>
+                        <input type="text" id="search-input" placeholder="İşlem veya abonelik ara...">
+                    </div>
+                    <button id="export-csv-btn" class="btn-secondary" title="Excel/CSV Olarak İndir">
+                        <i class='bx bx-download'></i> Dışa Aktar
+                    </button>
+                </div>
+            </header>
+
+            <!-- 3. BÖLÜM: KPI ÖZET KARTLARI -->
+            <section class="kpi-grid">
+                <article class="kpi-card">
+                    <div class="kpi-icon balance"><i class='bx bx-wallet'></i></div>
+                    <div class="kpi-info">
+                        <span>Net Bakiye</span>
+                        <h3 id="net-balance">₺0,00</h3>
+                    </div>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon income"><i class='bx bx-trending-up'></i></div>
+                    <div class="kpi-info">
+                        <span>Toplam Gelir</span>
+                        <h3 id="total-income" class="text-income">+₺0,00</h3>
+                    </div>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon expense"><i class='bx bx-trending-down'></i></div>
+                    <div class="kpi-info">
+                        <span>Toplam Gider</span>
+                        <h3 id="total-expense" class="text-expense">-₺0,00</h3>
+                    </div>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon subs"><i class='bx bx-refresh'></i></div>
+                    <div class="kpi-info">
+                        <span>Aylık Sabit Abonelik</span>
+                        <h3 id="monthly-subs">₺0,00</h3>
+                    </div>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-icon expense"><i class='bx bx-credit-card'></i></div>
+                    <div class="kpi-info">
+                        <span>Kalan Taksit Borcu</span>
+                        <h3 id="remaining-installments" class="text-expense">₺0,00</h3>
+                    </div>
+                </article>
+
+            </section>
+
+            <!-- 4. BÖLÜM: SEKMELER -->
+            <div id="tab-dashboard" class="tab-content active">
+                <section class="workspace-grid">
+
+                    <div class="panel form-panel">
+                        <h2>Yeni İşlem Ekle</h2>
+                        <form id="transaction-form">
+                            <div class="form-group">
+                                <label for="title">Başlık / Kurum Adı</label>
+                                <input type="text" id="title" placeholder="Örn: Netflix, Maaş, Kira..." required>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="amount">Tutar (₺)</label>
+                                    <input type="number" id="amount" step="0.01" min="0.01" placeholder="0.00" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="type">Tür</label>
+                                    <select id="type">
+                                        <option value="expense">Gider (-)</option>
+                                        <option value="income">Gelir (+)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="category">Kategori</label>
+                                    <select id="category">
+                                        <option value="Abonelik">Dijital Abonelik</option>
+                                        <option value="Market">Market & Gıda</option>
+                                        <option value="Mağaza">Mağaza</option>
+                                        <option value="Fatura">Fatura & Konut</option>
+                                        <option value="Ulaşım">Ulaşım</option>
+                                        <option value="Eğlence">Eğlence & Sosyal</option>
+                                        <option value="Maaş">Maaş / Burs</option>
+                                        <option value="Yatırım">Yatırım / Ek Gelir</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="date">Tarih</label>
+                                    <input type="date" id="date" required>
+                                </div>
+                            </div>
+                            <div class="form-group" id="installment-group">
+                                <label for="installments">Ödeme Şekli / Taksit</label>
+                                <select id="installments">
+                                    <option value="1">Peşin (Tek Çekim)</option>
+                                    <option value="2">2 Taksit</option>
+                                    <option value="3">3 Taksit</option>
+                                    <option value="4">4 Taksit</option>
+                                    <option value="6">6 Taksit</option>
+                                    <option value="9">9 Taksit</option>
+                                    <option value="12">12 Taksit</option>
+                                </select>
+                            </div>
+
+
+                            <div class="form-group checkbox-group">
+                                <input type="checkbox" id="is-recurring">
+                                <label for="is-recurring">Bu düzenli tekrarlayan bir işlemdir (aylık).</label>
+                            </div>
+
+                            <button type="submit" class="btn-primary">
+                                <i class='bx bx-plus-circle'></i> İşlemi Kaydet
+                            </button>
+                        </form>
+
+                        <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                            <h3 style="font-size: 1rem; margin-bottom: 12px; color: var(--text-muted);">Harcama Dağılımı
+                            </h3>
+                            <div style="max-width: 260px; margin: 0 auto;">
+                                <canvas id="category-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel list-panel">
+                        <div class="panel-header">
+                            <h2>İşlem Geçmişi</h2>
+                            <div class="filter-pills">
+                                <button class="filter-btn active" data-filter="all">Tümü</button>
+                                <button class="filter-btn" data-filter="income">Gelirler</button>
+                                <button class="filter-btn" data-filter="expense">Giderler</button>
+                                <button class="filter-btn" data-filter="subscription">Abonelikler</button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="transaction-table">
+                                <thead>
+                                    <tr>
+                                        <th>İşlem</th>
+                                        <th>Kategori</th>
+                                        <th>Tarih</th>
+                                        <th>Tutar</th>
+                                        <th>İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transaction-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+            </div>
+
+            <div id="tab-subscriptions" class="tab-content" style="display: none;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Aktif Dijital Abonelikler & Yaklaşan Ödemeler</h2>
+                        <span class="badge sub-badge" id="yearly-sub-cost">Yıllık Maliyet: ₺0,00</span>
+                    </div>
+                    <div id="subscription-cards-grid" class="kpi-grid" style="margin-top: 20px; margin-bottom: 0;">
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-analytics" class="tab-content" style="display: none;">
+                <div class="panel">
+                    <h2>Gelir ve Gider Karşılaştırması</h2>
+                    <div style="max-width: 700px; margin: 20px auto;">
+                        <canvas id="bar-comparison-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
