@@ -1,5 +1,5 @@
 // Supabase bağlantı
-const SUPABASE_URL = 'https://qzvfnoldukqxmispvmeu.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://qzvfnoldukqxmispvmeu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_5BFWTBTKC9nrRYDbSiRn3g_cgQkElhm';
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
