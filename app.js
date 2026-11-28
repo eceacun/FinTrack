@@ -1,31 +1,20 @@
 // =========================================================
-// 0. OTURUM KONTROLÜ VE KULLANICI VERİ İZOLASYONU
+// 0. SUPABASE BAĞLANTISI VE OTURUM KONTROLÜ
 // =========================================================
-const activeUser = JSON.parse(localStorage.getItem('fintrack_active_user'));
-if (!activeUser) {
-    window.location.href = 'auth.html';
-}
+const SUPABASE_URL = 'https://qzvfnoldukqxmispvmeu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_5BFWTBTKC9nrRYDbSiRn3g_cgQkElhm';
 
-// Her kullanıcı için ayrı veri anahtarı
-const STORAGE_KEY = `fintrack_data_${activeUser.email}`;
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// =========================================================
-// 1. MERKEZİ DURUM (STATE) VE VERİ YÖNETİMİ
-// =========================================================
-let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
-    { id: 101, title: 'Yazılım Staj Maaşı', amount: 18500, type: 'income', category: 'Maaş', date: '2026-11-01', isRecurring: false },
-    { id: 102, title: 'Netflix Ultra HD', amount: 229.99, type: 'expense', category: 'Abonelik', date: '2026-11-05', isRecurring: true },
-    { id: 103, title: 'Spotify Duo', amount: 79.99, type: 'expense', category: 'Abonelik', date: '2026-11-10', isRecurring: true },
-    { id: 104, title: 'Haftalık Market', amount: 1450, type: 'expense', category: 'Market', date: '2026-11-15', isRecurring: false }
-];
-
+let currentUser = null;
+let transactions = [];
 let currentFilter = 'all';
 let searchQuery = '';
 let categoryChart = null;
 let barChart = null;
 
 // =========================================================
-// 2. DOM ELEMANLARINI SEÇME
+// 1. DOM ELEMANLARINI SEÇME
 // =========================================================
 const transactionForm = document.getElementById('transaction-form');
 const transactionList = document.getElementById('transaction-list');
@@ -33,6 +22,7 @@ const netBalanceEl = document.getElementById('net-balance');
 const totalIncomeEl = document.getElementById('total-income');
 const totalExpenseEl = document.getElementById('total-expense');
 const monthlySubsEl = document.getElementById('monthly-subs');
+const remainingInstallmentsEl = document.getElementById('remaining-installments');
 const currentDateEl = document.getElementById('current-date');
 const themeToggleBtn = document.getElementById('theme-toggle');
 const searchInput = document.getElementById('search-input');
@@ -40,15 +30,37 @@ const filterBtns = document.querySelectorAll('.filter-btn');
 const exportCsvBtn = document.getElementById('export-csv-btn');
 const navBtns = document.querySelectorAll('.nav-btn');
 const tabContents = document.querySelectorAll('.tab-content');
-const remainingInstallmentsEl = document.getElementById('remaining-installments');
 const typeSelect = document.getElementById('type');
 const installmentGroup = document.getElementById('installment-group');
 
-// Tür "Gelir" seçilirse taksit kutusunu gizle, "Gider" ise göster
-typeSelect.addEventListener('change', () => {
-    installmentGroup.style.display = typeSelect.value === 'expense' ? 'block' : 'none';
-});
+// =========================================================
+// 2. BULUTTAN VERİ ÇEKME (FETCH)
+// =========================================================
+async function loadTransactions() {
+    const { data, error } = await supabaseClient
+        .from('transactions')
+        .select('*')
+        .order('date', { ascending: false });
 
+    if (error) {
+        console.error('Veri çekme hatası:', error);
+        return;
+    }
+
+    transactions = data.map(item => ({
+        id: item.id,
+        title: item.title,
+        amount: parseFloat(item.amount),
+        type: item.type,
+        category: item.category,
+        date: item.date,
+        isRecurring: item.is_recurring,
+        installmentInfo: item.installment_info,
+        groupId: item.group_id
+    }));
+
+    renderUI();
+}
 
 // =========================================================
 // 3. ARAYÜZÜ GÜNCELLEME VE HESAPLAMA MOTORU
@@ -59,7 +71,6 @@ function renderUI() {
     let recurringSubs = 0;
     let remainingInstallmentDebt = 0;
 
-    // Bugünün ay sonunu referans al (Bu ayki taksitler mevcut gidere, sonraki aylar kalan borca yazılır)
     const now = new Date();
     const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
@@ -69,7 +80,6 @@ function renderUI() {
         if (item.type === 'income') {
             income += item.amount;
         } else {
-            // Eğer işlem gelecek aylara ait bir taksitse mevcut gidere değil "Kalan Taksit Borcu"na ekle
             if (item.installmentInfo && itemDate > endOfCurrentMonth) {
                 remainingInstallmentDebt += item.amount;
             } else {
@@ -87,16 +97,15 @@ function renderUI() {
     totalIncomeEl.textContent = `+${formatCurrency(income)}`;
     totalExpenseEl.textContent = `-${formatCurrency(expense)}`;
     monthlySubsEl.textContent = formatCurrency(recurringSubs);
-    remainingInstallmentsEl.textContent = formatCurrency(remainingInstallmentDebt);
+    if (remainingInstallmentsEl) {
+        remainingInstallmentsEl.textContent = formatCurrency(remainingInstallmentDebt);
+    }
 
     renderTable();
     updateChart();
     renderSubscriptions();
     updateBarChart();
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
 }
-
 
 function formatCurrency(amount) {
     return new Intl.NumberFormat('tr-TR', {
@@ -111,14 +120,13 @@ function formatCurrency(amount) {
 function renderTable() {
     transactionList.innerHTML = '';
 
-    // Mevcut ayın son gününü referans al (Gelecek aylardaki taksitleri gizlemek için)
     const now = new Date();
     const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     const filteredData = transactions.filter(item => {
         const itemDate = new Date(item.date);
 
-        // Eğer işlem gelecek aylara ait henüz çekilmemiş bir taksitse tabloda gösterme
+        // Henüz çekilmemiş gelecek taksitleri gizle
         if (item.installmentInfo && itemDate > endOfCurrentMonth) {
             return false;
         }
@@ -130,7 +138,6 @@ function renderTable() {
         if (currentFilter === 'subscription') return matchesSearch && item.isRecurring && item.type === 'expense';
         return matchesSearch && item.type === currentFilter;
     });
-
 
     if (filteredData.length === 0) {
         transactionList.innerHTML = `
@@ -149,14 +156,12 @@ function renderTable() {
         const sign = isIncome ? '+' : '-';
         const amountClass = isIncome ? 'text-income' : 'text-expense';
 
-        // 1. Düzenli Gelir veya Aylık Abonelik Rozeti
         const subBadge = item.isRecurring 
             ? (isIncome 
                 ? `<span class="badge" style="background: var(--income-bg); color: var(--income); margin-left: 6px;">Düzenli Gelir</span>` 
                 : `<span class="badge sub-badge">Aylık Abonelik</span>`)
             : '';
 
-        // 2. Taksitli İşlem Rozeti (4. Adımdaki kod tam olarak buraya gelir)
         const installmentBadge = item.installmentInfo 
             ? `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; margin-left: 6px;">Taksitli</span>` 
             : '';
@@ -180,11 +185,16 @@ function renderTable() {
     });
 }
 
+// =========================================================
+// 5. KULLANICI ETKİLEŞİMLERİ (BULUTA KAYIT VE SİLME)
+// =========================================================
+if (typeSelect && installmentGroup) {
+    typeSelect.addEventListener('change', () => {
+        installmentGroup.style.display = typeSelect.value === 'expense' ? 'block' : 'none';
+    });
+}
 
-// =========================================================
-// 5. KULLANICI ETKİLEŞİMLERİ (EVENT LISTENERS)
-// =========================================================
-transactionForm.addEventListener('submit', (e) => {
+transactionForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const title = document.getElementById('title').value.trim();
@@ -193,71 +203,64 @@ transactionForm.addEventListener('submit', (e) => {
     const category = document.getElementById('category').value;
     const baseDate = new Date(document.getElementById('date').value);
     const isRecurring = document.getElementById('is-recurring').checked;
-    const installments = type === 'expense' ? parseInt(document.getElementById('installments').value) : 1;
+    const installments = (type === 'expense' && document.getElementById('installments')) 
+        ? parseInt(document.getElementById('installments').value) 
+        : 1;
 
-    // Taksit sayısına göre tutarı böl ve her ay için ayrı kayıt oluştur
     const monthlyAmount = totalAmount / installments;
-    const groupId = Date.now(); // Taksitleri birbirine bağlayan ortak ID
+    const groupId = installments > 1 ? Date.now() : null;
+    const rowsToInsert = [];
 
     for (let i = 0; i < installments; i++) {
         const installmentDate = new Date(baseDate);
-        installmentDate.setMonth(baseDate.getMonth() + i); // Her taksit için 1 ay ileri at
+        installmentDate.setMonth(baseDate.getMonth() + i);
 
-        const newTransaction = {
-            id: groupId + i,
-            groupId: installments > 1 ? groupId : null,
+        rowsToInsert.push({
+            user_id: currentUser.id,
             title: installments > 1 ? `${title} (${i + 1}/${installments} Taksit)` : title,
             amount: monthlyAmount,
             type: type,
             category: category,
             date: installmentDate.toISOString().split('T')[0],
-            isRecurring: installments > 1 ? false : isRecurring,
-            installmentInfo: installments > 1 ? `${i + 1}/${installments}` : null
-        };
-
-        transactions.unshift(newTransaction);
+            is_recurring: installments > 1 ? false : isRecurring,
+            installment_info: installments > 1 ? `${i + 1}/${installments}` : null,
+            group_id: groupId
+        });
     }
 
-    // Tarihe göre yeniden eskiye sırala
-    transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+    const { error } = await supabaseClient.from('transactions').insert(rowsToInsert);
+    if (error) {
+        alert('Kayıt hatası: ' + error.message);
+        return;
+    }
 
     transactionForm.reset();
-    installmentGroup.style.display = 'block';
+    if (installmentGroup) installmentGroup.style.display = 'block';
     document.getElementById('date').valueAsDate = new Date();
-    renderUI();
+    await loadTransactions();
 });
 
-
-window.deleteTransaction = function(id) {
-    // Önce silinmek istenen işlemi bul
+window.deleteTransaction = async function(id) {
     const targetItem = transactions.find(item => item.id === id);
     if (!targetItem) return;
 
-    // Eğer işlem taksitli bir alışverişin parçasıysa (groupId varsa) tüm taksitleri sil
-    if (targetItem.groupId) {
-        if (confirm("Bu taksitli bir alışveriş. Gelecek aylardaki tüm taksitleri de silmek istiyor musunuz?")) {
-            transactions = transactions.filter(item => item.groupId !== targetItem.groupId);
-        } else {
-            // Sadece bu ayki taksiti silmek isterse
-            transactions = transactions.filter(item => item.id !== id);
-        }
+    if (targetItem.groupId && confirm("Bu taksitli bir alışveriş. Gelecek aylardaki tüm taksitleri de silmek istiyor musunuz?")) {
+        await supabaseClient.from('transactions').delete().eq('group_id', targetItem.groupId);
     } else {
-        // Normal (tek çekim) işlemse doğrudan sil
-        transactions = transactions.filter(item => item.id !== id);
+        await supabaseClient.from('transactions').delete().eq('id', id);
     }
 
-    renderUI();
+    await loadTransactions();
 };
-
 
 themeToggleBtn.addEventListener('click', () => {
     document.body.classList.toggle('dark-theme');
     const isDark = document.body.classList.contains('dark-theme');
-
-    themeToggleBtn.innerHTML = isDark
-        ? `<i class='bx bx-sun'></i> <span>Aydınlık Mod</span>`
+    
+    themeToggleBtn.innerHTML = isDark 
+        ? `<i class='bx bx-sun'></i> <span>Aydınlık Mod</span>` 
         : `<i class='bx bx-moon'></i> <span>Karanlık Mod</span>`;
-
+        
     localStorage.setItem('fintrack_theme', isDark ? 'dark' : 'light');
     updateBarChart();
 });
@@ -271,14 +274,13 @@ filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
         filterBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-
         currentFilter = btn.dataset.filter;
         renderTable();
     });
 });
 
 // =========================================================
-// 6. VERİLERİ EXCEL / CSV OLARAK DIŞA AKTARMA
+// 6. CSV DIŞA AKTARMA & SPA SEKMELERİ
 // =========================================================
 exportCsvBtn.addEventListener('click', () => {
     if (transactions.length === 0) {
@@ -287,7 +289,6 @@ exportCsvBtn.addEventListener('click', () => {
     }
 
     let csvContent = "\uFEFFBaşlık;Tür;Kategori;Tarih;Tutar (TL);Abonelik mi?\n";
-
     transactions.forEach(t => {
         const typeText = t.type === 'income' ? 'Gelir' : 'Gider';
         const subText = t.isRecurring ? 'Evet' : 'Hayır';
@@ -298,20 +299,16 @@ exportCsvBtn.addEventListener('click', () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `FinTrack_Rapor_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `FinTrack_Rapor_${new Date().toISOString().slice(0,10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 });
 
-// =========================================================
-// 7. SPA SEKME GEÇİŞLERİ (NAVIGATION)
-// =========================================================
 navBtns.forEach(btn => {
     btn.addEventListener('click', () => {
         navBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-
         const targetTab = `tab-${btn.dataset.tab}`;
         tabContents.forEach(content => {
             content.style.display = content.id === targetTab ? 'block' : 'none';
@@ -320,15 +317,15 @@ navBtns.forEach(btn => {
 });
 
 // =========================================================
-// 8. ABONELİK TAKVİMİ VE YILLIK MALİYET HESAPLAYICI
+// 7. ABONELİK TAKVİMİ VE GRAFİKLER
 // =========================================================
 function renderSubscriptions() {
     const subsGrid = document.getElementById('subscription-cards-grid');
     const yearlyCostEl = document.getElementById('yearly-sub-cost');
-
+    
     const subs = transactions.filter(t => t.isRecurring && t.type === 'expense');
     const totalMonthly = subs.reduce((sum, item) => sum + item.amount, 0);
-
+    
     yearlyCostEl.textContent = `Yıllık Tahmini Maliyet: ${formatCurrency(totalMonthly * 12)}`;
     subsGrid.innerHTML = '';
 
@@ -343,7 +340,7 @@ function renderSubscriptions() {
         card.className = 'kpi-card';
         card.style.flexDirection = 'column';
         card.style.alignItems = 'flex-start';
-
+        
         card.innerHTML = `
             <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
                 <strong>${sub.title}</strong>
@@ -356,16 +353,11 @@ function renderSubscriptions() {
     });
 }
 
-// =========================================================
-// 9. DİNAMİK GRAFİK MOTORLARI (CHART.JS)
-// =========================================================
 function updateChart() {
     const ctx = document.getElementById('category-chart').getContext('2d');
-    
     const now = new Date();
     const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    // Gelecek aylardaki taksitleri hariç tut
     const expenses = transactions.filter(t => 
         t.type === 'expense' && (!t.installmentInfo || new Date(t.date) <= endOfCurrentMonth)
     );
@@ -374,12 +366,8 @@ function updateChart() {
     expenses.forEach(item => {
         totalsByCategory[item.category] = (totalsByCategory[item.category] || 0) + item.amount;
     });
-    // ... fonksiyonun geri kalanı aynı kalacak
 
-
-    if (categoryChart) {
-        categoryChart.destroy();
-    }
+    if (categoryChart) categoryChart.destroy();
 
     categoryChart = new Chart(ctx, {
         type: 'doughnut',
@@ -413,20 +401,14 @@ function updateBarChart() {
     const endOfCurrentMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
     const totalIncome = transactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
-    
-    // Sadece bu ay ve öncesine ait gerçekleşmiş giderler (13.459,98 TL)
     const currentExpense = transactions
         .filter(t => t.type === 'expense' && (!t.installmentInfo || new Date(t.date) <= endOfCurrentMonth))
         .reduce((acc, t) => acc + t.amount, 0);
-
-    // Gelecek aylara ait kalan taksit borcu (25.000,00 TL)
     const remainingDebt = transactions
         .filter(t => t.type === 'expense' && t.installmentInfo && new Date(t.date) > endOfCurrentMonth)
         .reduce((acc, t) => acc + t.amount, 0);
 
-    if (barChart) {
-        barChart.destroy();
-    }
+    if (barChart) barChart.destroy();
 
     barChart = new Chart(ctx, {
         type: 'bar',
@@ -443,37 +425,34 @@ function updateBarChart() {
             responsive: true,
             plugins: { legend: { display: false } },
             scales: {
-                y: { 
-                    beginAtZero: true, 
-                    ticks: { color: textColor },
-                    grid: { color: 'rgba(148, 163, 184, 0.1)' } 
-                },
-                x: { 
-                    ticks: { color: textColor, font: { weight: '600' } },
-                    grid: { display: false } 
-                }
+                y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: 'rgba(148, 163, 184, 0.1)' } },
+                x: { ticks: { color: textColor, font: { weight: '600' } }, grid: { display: false } }
             }
         }
     });
 }
 
-
 // =========================================================
-// 10. UYGULAMAYI BAŞLATMA (INITIALIZATION)
+// 8. UYGULAMAYI BAŞLATMA (INITIALIZATION)
 // =========================================================
-function init() {
-    // Kayıt olan kullanıcının adını ve soyadını sol alta yazdır
-    document.getElementById('active-user-name').textContent = activeUser.name;
+async function init() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) {
+        window.location.href = 'auth.html';
+        return;
+    }
 
-    // Çıkış Yap butonunu aktif et
-    document.getElementById('logout-btn').addEventListener('click', () => {
-        localStorage.removeItem('fintrack_active_user');
+    currentUser = session.user;
+    document.getElementById('active-user-name').textContent = 
+        currentUser.user_metadata?.full_name || currentUser.email;
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
         window.location.href = 'auth.html';
     });
 
     const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
     currentDateEl.textContent = new Date().toLocaleDateString('tr-TR', options);
-
     document.getElementById('date').valueAsDate = new Date();
 
     if (localStorage.getItem('fintrack_theme') === 'dark') {
@@ -481,7 +460,7 @@ function init() {
         themeToggleBtn.innerHTML = `<i class='bx bx-sun'></i> <span>Aydınlık Mod</span>`;
     }
 
-    renderUI();
+    await loadTransactions();
 }
 
 init();
