@@ -34,7 +34,7 @@ showRegisterBtn.addEventListener('click', () => {
     authSubtitle.textContent = 'Yeni bir FinTrack hesabı oluştur.';
 });
 
-// BULUTTA HESAP OLUŞTURMA (SIGN UP)
+// BULUTTA HESAP OLUŞTURMA (SIGN UP + E-POSTA DOĞRULAMA)
 registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('reg-name').value.trim();
@@ -47,17 +47,24 @@ registerForm.addEventListener('submit', async (e) => {
         email: email,
         password: password,
         options: {
-            data: { full_name: name } // Ad Soyad bilgisini kullanıcı profiline ekle
+            data: { full_name: name },
+            // Kullanıcı maildeki linke tıkladığında yönlendirilecek canlı adres:
+            emailRedirectTo: 'https://eceacun.github.io/FinTrack/index.html'
         }
     });
 
     if (error) {
+        errorEl.style.color = '#ef4444';
         errorEl.textContent = 'Kayıt hatası: ' + error.message;
         return;
     }
 
-    window.location.href = 'index.html';
+    // E-posta doğrulama beklendiği için kullanıcıya yeşil onay mesajı göster
+    errorEl.style.color = '#10b981';
+    errorEl.textContent = 'FinTrack doğrulama bağlantısı e-posta adresinize gönderildi! Lütfen gelen kutunuzu (veya spam klasörünü) onaylayın.';
+    registerForm.reset();
 });
+
 
 // BULUTTAN GİRİŞ YAPMA (SIGN IN)
 loginForm.addEventListener('submit', async (e) => {
