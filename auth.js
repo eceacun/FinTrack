@@ -37,11 +37,14 @@ showRegisterBtn.addEventListener('click', () => {
 // BULUTTA HESAP OLUŞTURMA (SIGN UP + E-POSTA DOĞRULAMA)
 registerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = registerForm.querySelector('button[type="submit"]');
     const name = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
     const errorEl = document.getElementById('reg-error');
     errorEl.textContent = '';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Hesap Oluşturuluyor...';
 
     const { data, error } = await supabaseClient.auth.signUp({
         email: email,
@@ -52,6 +55,9 @@ registerForm.addEventListener('submit', async (e) => {
             emailRedirectTo: 'https://eceacun.github.io/FinTrack/index.html'
         }
     });
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Hesap Oluştur';
 
     if (error) {
         errorEl.style.color = '#ef4444';
