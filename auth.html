@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0", maximum-scale="1.0">
     <title>FinTrack | Giriş Yap & Kayıt Ol</title>
     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
     <link rel="stylesheet" href="style.css">
@@ -20,7 +20,7 @@
             <p class="auth-subtitle" id="auth-subtitle">Finans yönetimin için giriş yap.</p>
 
             <!-- Giriş / Kayıt Sekme Geçişi -->
-            <div class="auth-tabs">
+            <div class="auth-tabs" id="auth-tabs-container">
                 <button type="button" class="auth-tab-btn active" id="show-login-btn">Giriş Yap</button>
                 <button type="button" class="auth-tab-btn" id="show-register-btn">Kayıt Ol</button>
             </div>
@@ -34,6 +34,10 @@
                 <div class="form-group">
                     <label for="login-password">Şifre</label>
                     <input type="password" id="login-password" placeholder="••••••••" required>
+                    <div style="text-align: right; margin-top: 6px;">
+                        <a href="#" id="forgot-password-link"
+                            style="font-size: 0.85rem; color: #3b82f6; text-decoration: none;">Şifremi Unuttum</a>
+                    </div>
                 </div>
                 <p id="login-error" class="auth-error"></p>
                 <button type="submit" class="btn-primary">Giriş Yap</button>
@@ -43,7 +47,7 @@
             <form id="register-form" style="display: none;">
                 <div class="form-group">
                     <label for="reg-name">Ad Soyad</label>
-                    <input type="text" id="reg-name" placeholder="Örn: Ahmet Yılmaz" required>
+                    <input type="text" id="reg-name" placeholder="Örn: Ece Acun" required>
                 </div>
                 <div class="form-group">
                     <label for="reg-email">E-posta Adresi</label>
@@ -55,6 +59,29 @@
                 </div>
                 <p id="reg-error" class="auth-error"></p>
                 <button type="submit" class="btn-primary">Hesap Oluştur</button>
+            </form>
+            <!-- ŞİFREMİ UNUTTUM FORMU -->
+            <form id="forgot-password-form" style="display: none;">
+                <div class="form-group">
+                    <label for="reset-email">Kayıtlı E-posta Adresiniz</label>
+                    <input type="email" id="reset-email" placeholder="ornek@mail.com" required>
+                </div>
+                <p id="reset-msg" class="auth-error"></p>
+                <button type="submit" class="btn-primary">Sıfırlama Bağlantısı Gönder</button>
+                <div style="text-align: center; margin-top: 14px;">
+                    <a href='#' id="back-to-login-link"
+                        style="font-size: 0.85rem; color: #94a3b8; text-decoration: none;">Giriş Ekranına Dön</a>
+                </div>
+            </form>
+
+            <!-- YENİ ŞİFRE BELİRLEME FORMU -->
+            <form id="new-password-form" style="display: none;">
+                <div class="form-group">
+                    <label for="new-password">Yeni Şifreniz (En az 6 karakter)</label>
+                    <input type="password" id="new-password" minlength="6" placeholder="••••••••" required>
+                </div>
+                <p id="new-pass-msg" class="auth-error"></p>
+                <button type="submit" class="btn-primary">Yeni Şifreyi Kaydet</button>
             </form>
         </div>
     </div>
