@@ -25,7 +25,6 @@
     --transition: all 0.25s ease;
 }
 
-/* Karanlık Mod Aktif Olduğunda Değişecek Renkler */
 body.dark-theme {
     --bg-body: #0b1120;
     --bg-surface: #1e293b;
@@ -48,7 +47,10 @@ body.dark-theme {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+html,
 body {
+    max-width: 100%;
+    overflow-x: hidden;
     background-color: var(--bg-body);
     color: var(--text-main);
     transition: var(--transition);
@@ -56,16 +58,14 @@ body {
 }
 
 /* =========================================================
-   3. ANA YERLEŞİM (SIDEBAR + MAIN CONTENT GRID)
+   3. ANA YERLEŞİM (MASAÜSTÜ SABİT SIDEBAR + İÇERİK)
    ========================================================= */
 .app-layout {
-    display: grid;
-    grid-template-columns: 260px 1fr;
-    /* Sol menü 260px, sağ taraf kalan tüm alan */
+    display: block;
+    width: 100%;
     min-height: 100vh;
 }
 
-/* Sol Yan Menü (Sidebar) */
 .sidebar {
     background-color: var(--bg-sidebar);
     color: var(--text-sidebar);
@@ -79,7 +79,7 @@ body {
     height: 100vh;
     width: 260px;
     overflow-y: auto;
-    z-index: 100%;
+    z-index: 100;
 }
 
 .brand {
@@ -99,10 +99,6 @@ body {
     font-size: 1.4rem;
     color: #fff;
     font-weight: 700;
-}
-
-.brand span {
-    color: var(--primary);
 }
 
 .nav-menu {
@@ -158,14 +154,37 @@ body {
     background: rgba(255, 255, 255, 0.15);
 }
 
+.user-profile-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.user-profile-box i {
+    font-size: 1.8rem;
+    color: var(--primary);
+}
+
+.logout-btn:hover {
+    background: rgba(239, 68, 68, 0.2) !important;
+    border-color: var(--expense) !important;
+    color: #fca5a5 !important;
+}
+
 /* =========================================================
    4. SAĞ ANA İÇERİK VE ÜST BAR (TOPBAR)
    ========================================================= */
 .main-content {
-    padding: 32px;
-    max-width: 1400px;
-    width: calc(100% - 260px);
     margin-left: 260px;
+    width: calc(100% - 260px);
+    padding: 32px;
+    box-sizing: border-box;
 }
 
 .topbar {
@@ -241,13 +260,14 @@ body {
 }
 
 /* =========================================================
-   5. KPI ÖZET KARTLARI (4 SÜTUNLU GRID)
+   5. KPI ÖZET KARTLARI
    ========================================================= */
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 20px;
-    margin-bottom: 32px;
+    margin-bottom: 24px;
+    width: 100%;
 }
 
 .kpi-card {
@@ -275,6 +295,7 @@ body {
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
+    flex-shrink: 0;
 }
 
 .kpi-icon.balance {
@@ -304,7 +325,7 @@ body {
 }
 
 .kpi-info h3 {
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     font-weight: 700;
     margin-top: 2px;
 }
@@ -325,6 +346,7 @@ body {
     grid-template-columns: 380px 1fr;
     gap: 24px;
     align-items: start;
+    width: 100%;
 }
 
 .panel {
@@ -340,7 +362,6 @@ body {
     margin-bottom: 20px;
 }
 
-/* Form Elemanları */
 .form-group {
     margin-bottom: 16px;
 }
@@ -417,7 +438,6 @@ body {
     background: var(--primary-hover);
 }
 
-/* Sağ Panel: Filtreler ve Tablo */
 .panel-header {
     display: flex;
     justify-content: space-between;
@@ -433,6 +453,7 @@ body {
 
 .filter-pills {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     background: var(--bg-body);
     padding: 4px;
@@ -459,7 +480,9 @@ body {
 }
 
 .table-responsive {
+    width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .transaction-table {
@@ -514,99 +537,7 @@ body {
 }
 
 /* =========================================================
-   7. MOBİL VE TABLET UYUMLULUK (RESPONSIVE)
-   ========================================================= */
-html,
-body {
-    max-width: 100%;
-    overflow-x: hidden;
-}
-
-@media (max-width: 768px) {
-    .app-layout {
-        flex-direction: column;
-    }
-
-    .sidebar {
-        width: 100%;
-        height: auto;
-        position: static;
-        padding: 16px;
-        border-right: none;
-        border-bottom: 1px solid var(--border-color);
-    }
-
-    .nav-menu {
-        flex-direction: row;
-        overflow-x: auto;
-        gap: 8px;
-        padding-bottom: 4px;
-    }
-
-    .nav-btn {
-        white-space: nowrap;
-        padding: 8px 12px;
-        font-size: 0.85rem;
-    }
-
-    .sidebar-footer {
-        flex-direction: row !important;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        margin-top: 12px;
-    }
-
-    .main-content {
-        margin-left: 0;
-        padding: 16px;
-        width: 100%;
-    }
-
-    .topbar {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .topbar-actions {
-        width: 100%;
-        flex-direction: column;
-    }
-
-    .search-box,
-    .search-box input,
-    .topbar-actions .btn-secondary {
-        width: 100%;
-    }
-
-    .kpi-grid {
-        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-        gap: 12px;
-    }
-
-    .workspace-grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-    }
-
-    .panel {
-        padding: 16px;
-    }
-
-    .form-row {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .table-responsive {
-        width: 100%;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-}
-
-/* =========================================================
-   8. GİRİŞ & KAYIT EKRANI (AUTHENTICATION UI)
+   7. GİRİŞ & KAYIT EKRANI (AUTHENTICATION UI)
    ========================================================= */
 .auth-wrapper {
     min-height: 100vh;
@@ -666,72 +597,8 @@ body {
     min-height: 18px;
 }
 
-.user-profile-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 8px;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-.user-profile-box i {
-    font-size: 1.4rem;
-    color: var(--primary);
-}
-
-.logout-btn:hover {
-    background: rgba(239, 68, 68, 0.2) !important;
-    border-color: var(--expense) !important;
-    color: #fca5a5 !important;
-}
-
 /* =========================================================
-   SIDEBAR SABİTLEME (Öncelikli)
-   ========================================================= */
-@media (min-width: 769px) {
-    .app-layout {
-        display: block !important;
-        width: 100% !important;
-    }
-
-    .sidebar {
-        position: fixed !important;
-        top: 0 !important;
-        left: 0 !important;
-        width: 260px !important;
-        height: 100vh !important;
-        z-index: 100 !important;
-    }
-
-    .main-content {
-        margin-left: 260px !important;
-        width: calc(100% - 260px) !important;
-        max-width: none !important;
-        padding: 32px !important;
-        box-sizing: border-box !important;
-    }
-
-    .kpi-grid {
-        display: grid !important;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
-        gap: 20px !important;
-        width: 100% !important;
-    }
-
-    .workspace-grid {
-        display: grid !important;
-        grid-template-columns: 380px 1fr !important;
-        gap: 24px !important;
-        width: 100% !important;
-    }
-}
-
-/* =========================================================
-   PROFİL VE AYARLAR (AÇILIR PENCERE) TASARIMI
+   8. PROFİL VE AYARLAR MODALI (AÇILIR PENCERE)
    ========================================================= */
 .modal-overlay {
     position: fixed;
@@ -743,13 +610,14 @@ body {
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
-    justify-content: center; 
+    justify-content: center;
     z-index: 1000;
     padding: 16px;
 }
 
 .modal-card {
-    background-color: var(--bg-panel);
+    background-color: var(--bg-surface);
+    color: var(--text-main);
     border: 1px solid var(--border-color);
     border-radius: 16px;
     width: 100%;
@@ -797,7 +665,7 @@ body {
     gap: 16px;
     margin-bottom: 20px;
     padding: 12px;
-    background-color: var(--bg-main);
+    background-color: var(--bg-body);
     border-radius: 12px;
     border: 1px solid var(--border-color);
 }
@@ -806,7 +674,7 @@ body {
     width: 68px;
     height: 68px;
     border-radius: 50%;
-    background-color: var(--bg-panel);
+    background-color: var(--bg-surface);
     border: 2px solid var(--primary);
     display: flex;
     align-items: center;
@@ -826,3 +694,195 @@ body {
     color: var(--primary);
 }
 
+/* =========================================================
+   9. MOBİL VE TABLET UYUMLULUK (EN ALTTA — ÖNCELİKLİ)
+   ========================================================= */
+@media (max-width: 768px) {
+    .app-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+    }
+
+    .sidebar {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 16px !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-color) !important;
+    }
+
+    .brand {
+        padding: 0 0 12px 0 !important;
+    }
+
+    .nav-menu {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        flex-grow: 0 !important;
+        gap: 8px !important;
+        margin-top: 12px !important;
+        height: auto !important;
+    }
+
+    .nav-btn {
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+        padding: 10px 12px !important;
+        font-size: 0.85rem !important;
+        height: auto !important;
+    }
+
+    .sidebar-footer {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        margin-top: 12px !important;
+    }
+
+    .user-profile-box {
+        flex: 1 1 100% !important;
+    }
+
+    .sidebar-footer .theme-btn {
+        flex: 1 1 calc(50% - 4px) !important;
+        width: auto !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 16px !important;
+    }
+
+    .topbar {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        margin-bottom: 20px !important;
+    }
+
+    .topbar-actions {
+        width: 100% !important;
+        flex-direction: column !important;
+    }
+
+    .search-box,
+    .search-box input,
+    .topbar-actions .btn-secondary {
+        width: 100% !important;
+    }
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+    }
+
+    .kpi-card {
+        padding: 14px 12px !important;
+        gap: 10px !important;
+    }
+
+    .kpi-info h3 {
+        font-size: 1.05rem !important;
+    }
+
+    /* 5. kart (Kalan Taksit Borcu) tek kalacağı için tam genişlik kaplasın */
+    .kpi-card:last-child {
+        grid-column: 1 / -1 !important;
+    }
+
+    input[type="date"] {
+        min-width: 0 !important;
+        width: 100% !important;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .workspace-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+
+    .panel {
+        padding: 16px !important;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    /* İşlem Geçmişi başlık ve filtre butonlarını dar ekrana sığdır */
+    .panel-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .filter-pills {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+    }
+
+    .filter-btn {
+        flex: 1 1 auto !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
+        font-size: 0.78rem !important;
+    }
+
+    /* Tablonun sağa kaydırılabilir olmasını ve hücrelerin sıkışmamasını sağla */
+    .table-responsive {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .transaction-table th,
+    .transaction-table td {
+        padding: 10px 8px !important;
+        font-size: 0.82rem !important;
+        white-space: nowrap !important;
+    }
+
+    /* Kapsayıcıların ekran genişliğini aşmasını (taşmasını) engelle */
+    .main-content,
+    .tab-content,
+    .workspace-grid,
+    .panel,
+    .list-panel {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Filtre butonlarını 2x2 ızgara yap (Abonelikler butonu aşağı insin) */
+    .filter-pills {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        width: 100% !important;
+        gap: 6px !important;
+    }
+
+    /* Tablo kapsayıcısını kendi içinde yatay kaydırılabilir yap */
+    .table-responsive {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .transaction-table {
+        min-width: 480px !important;
+    }
+
+}
